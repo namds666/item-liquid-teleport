@@ -71,6 +71,7 @@ blockType.config(java.lang.String, lib.cons2((tile, text) => {
     tile.setLinks(cfg.links);
     tile.setAutoFlagsFromArray(cfg.autoFlags);
 }));
+blockType.config(java.lang.Boolean, lib.cons2((tile, value) => { tile.clearAllLinks(); }));
 blockType.config(java.lang.Integer, lib.cons2((tile, int) => { tile.setOneLink(int); }));
 blockType.config(Item, lib.cons2((tile, item) => { tile.setItemTypeId(item.id); }));
 blockType.configClear(tile => { tile.setItemTypeId(null); });
@@ -96,7 +97,7 @@ blockType.buildType = prov(() => {
         }
     }
     function sourceFilterFor(the, t) { return canAccessSource(the, t) && (itemType == null ? lib.buildOutputsAnyItem(t) : lib.buildOutputsItem(t, itemType)); }
-    const clearFn = () => { let s = new IntSeq(2); s.add(itemType == null ? -1 : itemType.id); s.add(0); return s; };
+    const clearFn = () => java.lang.Boolean.FALSE;
     const scanJob = lib.makeScanJob(autoFlags, 50);
     const batchApply = lib.makeBatchApply(() => links);
     function transferItem(the, source, item) {
@@ -122,6 +123,8 @@ blockType.buildType = prov(() => {
     }
     return new JavaAdapter(StorageBlock.StorageBuild, {
         getLinks() { return links; },
+        // Clear All Links: also forget dead links, or a target rebuilt on an old tile links again.
+        clearAllLinks() { links = new Seq(java.lang.Integer); deadLinks.clear(); },
         getItemType() { return itemType; },
         setLinks(v) {
             links = v;

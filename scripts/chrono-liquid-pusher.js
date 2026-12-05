@@ -84,6 +84,7 @@ blockType.config(java.lang.String, lib.cons2((tile, text) => {
     tile.setLink(cfg.links);
     tile.setAutoFlagsFromArray(cfg.autoFlags);
 }));
+blockType.config(java.lang.Boolean, lib.cons2((tile, value) => { tile.clearAllLinks(); }));
 blockType.config(java.lang.Integer, lib.cons2((tile, int) => { tile.setOneLink(int); }));
 blockType.config(Liquid, lib.cons2((tile, liquid) => { tile.setSelectedLiquidId(liquid == null ? -1 : liquid.id); }));
 
@@ -99,11 +100,13 @@ blockType.buildType = prov(() => {
     function lvt(the, t) { return t && t.team == the.team; }
     function lv(the, pos) { if (pos == null || pos == -1) return false; return lvt(the, Vars.world.build(pos)); }
     function targetFilter(t) { return lib.isValidLiquidLinkTarget(t) && (selectedLiquid == null ? lib.buildConsumesAnyLiquid(t) : lib.buildConsumesLiquid(t, selectedLiquid)); }
-    const clearFn = () => new IntSeq();
+    const clearFn = () => java.lang.Boolean.FALSE;
     const scanJob = lib.makeScanJob(autoFlags, 50);
     const batchApply = lib.makeBatchApply(() => links);
     return extend(Building, {
         getLinks() { return links; },
+        // Clear All Links: also forget dead links, or a target rebuilt on an old tile links again.
+        clearAllLinks() { links = new Seq(java.lang.Integer); deadLinks.clear(); },
         setLink(v) {
             links = v == null ? new Seq(java.lang.Integer) : v;
             for (let i = links.size-1; i >= 0; i--) {

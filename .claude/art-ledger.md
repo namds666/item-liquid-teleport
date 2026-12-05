@@ -12,3 +12,7 @@
 - 2026-10-27  MINOR  pusher-debuffer-same-red  pusher hue #ff7a59  →  scripts/lib.js, sprites/blocks/distribution/chrono-pusher.png
 - 2026-10-27  MINOR  mega-drone-plate-outline  plates outlined #565666  →  tools/gen-mega-sprites.py
 - 2026-10-27  MINOR  orphan-sprites, outpost-drone-size  deleted chrono-mender-base/glow, drone 56x56 RGBA  →  sprites/
+- 2026-12-05  MINOR  converter-pulse-drift  the overlay pulse scales about the block centre, so the droplet drifts about 1 px off its well at 1x  →  scripts/chrono-liquid-converter.js
+- 2026-12-05  MINOR  converter-hue-buffer  liquid converter corner blues sit 4° and 19° from the buffer base #80a9ff  →  tools/gen-liquid-converter-sprites.py
+- 2026-12-05  IMPROVE  item-converter-overlay-contrast  item converter overlays use the same tint on the dark well; the same untinted edge would apply  →  scripts/chrono-item-converter.js
+- 2026-12-05  IMPROVE  converter-contrast-check  per-colour contrast table of tinted overlays against the well pixels as a check  →  tools/

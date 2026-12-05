@@ -95,6 +95,7 @@ blockType.config(java.lang.String, lib.cons2((tile, text) => {
     tile.setLink(cfg.links);
     tile.setAutoFlagsFromArray(cfg.autoFlags);
 }));
+blockType.config(java.lang.Boolean, lib.cons2((tile, value) => { tile.clearAllLinks(); }));
 blockType.config(java.lang.Integer, lib.cons2((tile, int) => { if (int < 0) tile.setSelectedItemId(-1); else tile.setOneLink(int); }));
 blockType.config(Item, lib.cons2((tile, item) => { tile.setSelectedItemId(item == null ? -1 : item.id); }));
 blockType.configClear(tile => { tile.setLink(new Seq(java.lang.Integer)); });
@@ -111,12 +112,14 @@ blockType.buildType = prov(() => {
     function lvt(the, t) { return t && t.team == the.team; }
     function lv(the, pos) { if (pos == null || pos == -1) return false; return lvt(the, Vars.world.build(pos)); }
     function targetFilter(t) { return selectedItem == null ? lib.buildConsumesAnyItem(t) : lib.buildConsumesItem(t, selectedItem); }
-    const clearFn = () => new IntSeq();
+    const clearFn = () => java.lang.Boolean.FALSE;
     const scanJob = lib.makeScanJob(autoFlags, 50);
     const batchApply = lib.makeBatchApply(() => links);
     const tmpHave = [];
     return new JavaAdapter(StorageBlock.StorageBuild, {
         getLink() { return links; },
+        // Clear All Links: also forget dead links, or a target rebuilt on an old tile links again.
+        clearAllLinks() { links = new Seq(java.lang.Integer); deadLinks.clear(); },
         setLink(v) {
             links = v == null ? new Seq(java.lang.Integer) : v;
             for (let i = links.size-1; i >= 0; i--) {

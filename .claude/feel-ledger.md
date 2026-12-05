@@ -12,3 +12,4 @@
 - 2026-10-28  MINOR  outpost-midload-switch  timed repick only with an empty stack  →  scripts/outpost.js
 - 2026-10-28  MINOR  outpost-beam-upgrade-arrival  beams cleared and beamTimer ready on spot change  →  scripts/outpost.js
 - 2026-10-28  MINOR  outpost-hold-margin  inline hold margin moved to HOLD_MARGIN  →  scripts/outpost.js
+- 2026-12-05  MINOR  converter-pulse  pulse period 8, amplitude 0.08 and phase 4 are inline in draw(), not top constants  →  scripts/chrono-liquid-converter.js

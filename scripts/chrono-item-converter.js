@@ -1,13 +1,11 @@
 const lib = require("lib");
+const rules = require("chrono-converter-rules");
 
 const CRAFT_TIME = 30;
 const MAX_OUTPUT_PER_CYCLE = 50;
-const DEFAULT_SPEED = 2;
-const SPEED_LEVELS = [1, 2, 4, 8, 16, 32, 64, 128];
-const BASE_POWER = 0.4;
-const OUTPUT_POWER_SCALE = 0.25;
-const UPGRADE_POWER_SCALE = 0.6;
-const DIFFERENCE_POWER_SCALE = 0.15;
+const DEFAULT_SPEED = rules.DEFAULT_SPEED;
+const validSpeed = rules.validSpeed;
+const speedPowerMultiplier = rules.speedPowerMultiplier;
 let stringInRegion, stringOutRegion, itemInRegion, itemOutRegion;
 
 const ITEM_VALUES = {
@@ -59,9 +57,7 @@ function conversion(inputItem, outputItem) {
         outputAmount = Math.min(MAX_OUTPUT_PER_CYCLE, Math.max(1, Math.floor(inputValue / outputValue)));
     }
 
-    let upgrade = Math.max(0, outputValue - inputValue);
-    let difference = Math.abs(outputValue - inputValue);
-    let powerUse = BASE_POWER + outputValue * OUTPUT_POWER_SCALE + upgrade * UPGRADE_POWER_SCALE + difference * DIFFERENCE_POWER_SCALE;
+    let powerUse = rules.powerFor(inputValue, outputValue);
 
     return {
         valid: true,
@@ -71,18 +67,6 @@ function conversion(inputItem, outputItem) {
         outputAmount: outputAmount,
         powerUse: powerUse
     };
-}
-
-function validSpeed(speed) {
-    for (let i = 0; i < SPEED_LEVELS.length; i++) {
-        if (SPEED_LEVELS[i] == speed) return speed;
-    }
-    return DEFAULT_SPEED;
-}
-
-function speedPowerMultiplier(speed) {
-    let level = Math.log(speed) / Math.log(2);
-    return speed * (1 + level * 0.35);
 }
 
 function converterConfig(inputId, outputId, speed) {
@@ -105,8 +89,14 @@ const blockType = extend(StorageBlock, "chrono-item-converter", {
 
     outputsItems() { return true; },
 
+    setStats() {
+        this.super$setStats();
+        rules.addPowerStat(this.stats, ITEM_VALUES);
+    },
+
     setBars() {
         this.super$setBars();
+        rules.addPowerBar(this);
         this.addBar("recipe", lib.func(e => new Bar(
             prov(() => e.recipeText()),
             prov(() => Pal.items),
@@ -155,6 +145,10 @@ blockType.buildType = prov(() => {
     let speed = DEFAULT_SPEED;
     let progress = 0;
 
+    function acceptsInput(item) {
+        return inputItem != null && outputItem != null && inputItem != outputItem && item == inputItem;
+    }
+
     return new JavaAdapter(StorageBlock.StorageBuild, {
         setRecipeConfig(inputId, outputId, speedValue) {
             inputItem = inputId == null || inputId < 0 ? null : Vars.content.items().get(inputId);
@@ -179,14 +173,18 @@ blockType.buildType = prov(() => {
             return CRAFT_TIME / speed;
         },
 
-        dynamicPowerUse() {
+        recipePowerUse() {
             let recipe = this.recipe();
-            return this.canConvert(recipe) ? recipe.powerUse * speedPowerMultiplier(speed) : 0;
+            return recipe.valid ? recipe.powerUse * speedPowerMultiplier(speed) : 0;
+        },
+
+        dynamicPowerUse() {
+            return this.canConvert(this.recipe()) ? this.recipePowerUse() : 0;
         },
 
         recipeText() {
             let recipe = this.recipe();
-            if (!recipe.valid) return "Select input -> output";
+            if (!recipe.valid) return Core.bundle.get("stat.input") + " -> " + Core.bundle.get("stat.output");
             return speed + "x: " + recipe.inputAmount + " " + inputItem.localizedName + " -> " + recipe.outputAmount + " " + outputItem.localizedName;
         },
 
@@ -244,27 +242,20 @@ blockType.buildType = prov(() => {
 
         buildConfiguration(table) {
             table.table(cons(t => {
-                t.add("Input").left().row();
                 lib.addResourceGrid(t, Vars.content.items(), () => inputItem, v => {
                     this.configure(converterConfig(v == null ? -1 : v.id, outputItem == null ? -1 : outputItem.id, speed));
-                });
-            })).row();
+                }, Core.bundle.get("stat.input"));
+            })).growX().row();
             table.table(cons(t => {
-                t.add("Output").left().row();
                 lib.addResourceGrid(t, Vars.content.items(), () => outputItem, v => {
                     this.configure(converterConfig(inputItem == null ? -1 : inputItem.id, v == null ? -1 : v.id, speed));
-                });
-            })).row();
+                }, Core.bundle.get("stat.output"));
+            })).growX().row();
             table.table(cons(t => {
-                t.add("Speed").left().row();
-                for (let i = 0; i < SPEED_LEVELS.length; i++) {
-                    let level = SPEED_LEVELS[i];
-                    t.button(level + "x", run(() => {
-                        this.configure(converterConfig(inputItem == null ? -1 : inputItem.id, outputItem == null ? -1 : outputItem.id, level));
-                    })).size(58, 40).pad(2);
-                    if (i == 3) t.row();
-                }
-            })).row();
+                rules.addSpeedDropdown(t, () => speed, level => {
+                    this.configure(converterConfig(inputItem == null ? -1 : inputItem.id, outputItem == null ? -1 : outputItem.id, level));
+                });
+            })).growX().row();
         },
 
         config() {
@@ -296,12 +287,13 @@ blockType.buildType = prov(() => {
         },
 
         acceptItem(source, item) {
-            return inputItem != null && outputItem != null && inputItem != outputItem && item == inputItem && this.items.get(item) < this.getMaximumAccepted(item);
+            return acceptsInput(item) && this.items.get(item) < this.getMaximumAccepted(item);
         },
 
+        // source is a Unit when a player drops a stack, so it must never be passed to acceptItem(Building, Item).
         acceptStack(item, amount, source) {
-            if (!this.acceptItem(source, item)) return 0;
-            return Math.min(amount, this.getMaximumAccepted(item) - this.items.get(item));
+            if (!acceptsInput(item)) return 0;
+            return Math.max(0, Math.min(amount, this.getMaximumAccepted(item) - this.items.get(item)));
         },
 
         version() {

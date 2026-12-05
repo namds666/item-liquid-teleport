@@ -514,7 +514,33 @@ const makeCheck = (table, autoFlags, idx) => {
     table.add(chk).size(40, 40);
     return chk;
 };
-exports.addResourceGrid = (table, items, holder, onSelect) => {
+const CollapserClass = Packages.arc.scene.ui.layout.Collapser;
+// A header button that shows the current choice and opens or closes the menu under it; closed by default.
+exports.addDropdown = (table, text, icon, build) => {
+    let content = new Table();
+    build(content);
+    let coll = new CollapserClass(content, true);
+    table.button(cons(b => {
+        b.left().margin(4, 8, 4, 8);
+        b.image().size(24).padRight(6).update(cons(img => {
+            let region = icon == null ? null : icon();
+            img.visible = region != null;
+            if (region != null) img.setDrawable(region);
+        }));
+        b.label(prov(() => text())).left().growX().wrap();
+        b.image(Icon.downOpen).size(16).update(cons(img => img.setDrawable(coll.isCollapsed() ? Icon.downOpen : Icon.upOpen)));
+    }), Styles.grayt, run(() => coll.toggle(false))).growX().minWidth(240).height(44).row();
+    table.add(coll).growX().row();
+};
+exports.addResourceGrid = (table, items, holder, onSelect, title) => {
+    let label = () => {
+        let v = holder();
+        let name = v == null ? Core.bundle.get("none") : v.localizedName;
+        return title == null ? name : title + ": " + name;
+    };
+    exports.addDropdown(table, label, () => { let v = holder(); return v == null ? null : v.uiIcon; }, t => addResourceButtons(t, items, holder, onSelect));
+};
+function addResourceButtons(table, items, holder, onSelect) {
     const COLS = 8, GROUP = 4, GROUP_GAP = 12;
     let n = 0;
     table.table(Styles.black6, cons(grid => {
@@ -534,7 +560,7 @@ exports.addResourceGrid = (table, items, holder, onSelect) => {
             else if (n % GROUP == 0) cell.padRight(GROUP_GAP);
         }
     }));
-};
+}
 exports.addAutoConnectButtons = (table, the, getLinks, lvt, clearFn, autoFlags, targetFilter) => {
     table.center();
     const bw = 150; // Button width

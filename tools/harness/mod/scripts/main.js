@@ -39,7 +39,7 @@ function claimArea(w, h) {
     const core = TEAM.core();
     if (core == null) return null;
     const cx = core.tile.x, cy = core.tile.y;
-    for (let r = 6; r < 100; r++) {
+    for (let r = 6; r < 160; r++) {
         for (let dy = -r; dy <= r; dy++) {
             for (let dx = -r; dx <= r; dx++) {
                 if (Math.abs(dx) != r && Math.abs(dy) != r) continue;
@@ -295,6 +295,80 @@ test("item-converter", 6, 2, (a, s) => {
     let copper = s.conv.items.get(Items.copper);
     let graphite = s.conv.items.get(Items.graphite) + s.sink.items.get(Items.graphite);
     return { pass: copper < 100 && graphite > 0, info: "copper=" + copper + " graphite=" + graphite + " eff=" + s.conv.efficiency + " power=" + s.conv.power.status.toFixed(2) };
+});
+
+// A unit dragging items over a block calls acceptStack(item, amount, unit) every frame (OverlayRenderer.drawTop).
+test("accept-stack-unit", 30, 3, (a, s) => {
+    const names = ["chrono-item-converter", "chrono-item-tiler", "chrono-pusher", "chrono-unloader", "chrono-booster", "chrono-buffer", "chrono-debuffer"];
+    s.unit = spawn(UnitTypes.poly, TEAM, a.x, a.y + 2);
+    s.results = [];
+    let x = a.x;
+    for (let i = 0; i < names.length; i++) {
+        let block = modBlock(names[i]);
+        let b = place(block, x + Math.floor((block.size - 1) / 2), a.y);
+        x += block.size + 1;
+        if (names[i] == "chrono-item-converter") b.configured(null, intSeq([Items.copper.id, Items.graphite.id, 8]));
+        try { s.results.push(names[i] + "=" + b.acceptStack(Items.copper, 10, s.unit)); }
+        catch (e) { s.results.push(names[i] + " ERROR " + e); }
+    }
+}, (a, s) => {
+    let ok = s.results.every(r => r.indexOf("ERROR") < 0) && s.results[0] == "chrono-item-converter=10";
+    return { pass: ok, info: s.results.join(" ") };
+});
+
+// Clear All Links must also forget dead links: a target rebuilt on a cleared node's old tile must not re-link.
+// Each node gets a twin that is not cleared, which must re-link (proves the rebuild path ran).
+function clearLinksTest(cfg) {
+    test("clear-links-" + cfg.name, 6, 5, (a, s) => {
+        s.rows = [];
+        for (let r = 0; r < 2; r++) {
+            let y = a.y + r * 3;
+            let node = place(modBlock(cfg.block), a.x, y);
+            cfg.prime(node);
+            let tx = a.x + 3, ty = y;
+            let target = place(cfg.target, tx, ty);
+            if (cfg.primeTarget) cfg.primeTarget(target);
+            node.configured(null, jint(target.pos()));
+            s.rows.push({ node: node, tx: tx, ty: ty, clear: r == 0, before: cfg.links(node).size });
+        }
+    }, (a, s) => {
+        let info = s.rows.map(r => (r.clear ? "cleared" : "kept") + ":before=" + r.before + ",dead=" + r.dead + ",after=" + cfg.links(r.node).size).join(" ");
+        let pass = s.rows.every(r => r.before == 1 && r.dead == 0) && cfg.links(s.rows[0].node).size == 0 && cfg.links(s.rows[1].node).size == 1;
+        return { pass: pass, info: info };
+    }, (a, s) => {
+        let t = ticks - SETUP_TICK;
+        if (t == 45) s.rows.forEach(r => Vars.world.tile(r.tx, r.ty).setAir());
+        if (t == 90) s.rows.forEach(r => { r.dead = cfg.links(r.node).size; if (r.clear) r.node.configured(null, java.lang.Boolean.FALSE); });
+        if (t == 135) s.rows.forEach(r => {
+            let b = place(cfg.target, r.tx, r.ty);
+            if (cfg.primeTarget) cfg.primeTarget(b);
+            Events.fire(new BlockBuildEndEvent(b.tile, null, TEAM, false, null));
+        });
+    });
+}
+clearLinksTest({ name: "pusher", block: "chrono-pusher", target: Blocks.container,
+    prime: n => n.items.add(Items.copper, 200), links: n => n.getLink() });
+clearLinksTest({ name: "unloader", block: "chrono-unloader", target: Blocks.container,
+    prime: n => n.configured(null, Items.copper), primeTarget: b => b.items.add(Items.copper, 500), links: n => n.getLinks() });
+clearLinksTest({ name: "liquid-pusher", block: "chrono-liquid-pusher", target: Blocks.liquidContainer,
+    prime: n => { n.liquids.add(Liquids.water, 5000); n.configured(null, Liquids.water); }, links: n => n.getLinks() });
+clearLinksTest({ name: "liquid-unloader", block: "chrono-liquid-unloader", target: Blocks.liquidSource,
+    prime: n => n.configured(null, Liquids.water), primeTarget: b => b.configured(null, Liquids.water), links: n => n.getLinks() });
+
+test("liquid-converter", 6, 2, (a, s) => {
+    s.power = place(Blocks.powerSource, a.x, a.y);
+    s.src = place(Blocks.liquidSource, a.x, a.y + 1);
+    s.src.configured(null, Liquids.water);
+    s.conv = place(modBlock("chrono-liquid-converter"), a.x + 1, a.y);
+    s.sink = place(Blocks.liquidContainer, a.x + 3, a.y);
+    s.conv.configured(null, intSeq([Liquids.water.id, Liquids.cryofluid.id, 8]));
+}, (a, s) => {
+    let cryo = s.conv.liquids.get(Liquids.cryofluid) + s.sink.liquids.get(Liquids.cryofluid);
+    let outCryo = s.conv.chronoOutputsLiquid(Liquids.cryofluid), outWater = s.conv.chronoOutputsLiquid(Liquids.water) || s.conv.block.outputsLiquid;
+    let inWater = s.conv.acceptLiquid(null, Liquids.water), inCryo = s.conv.acceptLiquid(null, Liquids.cryofluid);
+    return { pass: cryo > 1 && s.sink.liquids.get(Liquids.cryofluid) >= 600 && outCryo && !outWater && inWater && !inCryo,
+             info: "cryo=" + Math.round(cryo) + " sink=" + Math.round(s.sink.liquids.get(Liquids.cryofluid)) + " water=" + Math.round(s.conv.liquids.get(Liquids.water))
+                 + " outs(cryo,water)=" + outCryo + "," + outWater + " ins(water,cryo)=" + inWater + "," + inCryo + " power=" + s.conv.power.status.toFixed(2) + " use=" + Math.round(s.conv.recipePowerUse() * 60) };
 });
 
 test("liquid-tiler", 5, 5, (a, s) => {
