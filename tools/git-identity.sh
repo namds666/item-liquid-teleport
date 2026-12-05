@@ -13,6 +13,7 @@ g gpg.format ssh
 g user.signingkey "$key.pub"
 g commit.gpgsign true
 g tag.gpgsign true
+g gpg.ssh.allowedSignersFile "$root/tools/allowed-signers"
 g core.hooksPath .githooks
 url=$(git -C "$root" remote get-url origin)
 case "$url" in *namds666/item-liquid-teleport*) ;; *) echo "git-identity: origin is $url, expected namds666/item-liquid-teleport" >&2; exit 1;; esac
