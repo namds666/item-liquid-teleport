@@ -1,3 +1,5 @@
+export const COMMON = ".claude/directors-common.md";
+
 export const DIRECTORS = [
   {
     title: "Art",

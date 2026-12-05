@@ -18,25 +18,31 @@ description: >-
 
 ## Pillars
 
-- Chrono blocks are cheat-grade by design: fast and strong is intended. Never flag power level or balance. (owner, director-setup 2026-10-27)
-- The Outpost family stays vanilla-balanced. Its feel must match vanilla drone bases. (owner, director-setup 2026-10-27)
-- No new UI screens: UI motion only inside vanilla dialogs and tables. (owner, director-setup 2026-10-27)
+- Shared pillars and evidence rules: `.claude/directors-common.md`.
+- The Outpost family stays vanilla-balanced. Its feel must match vanilla drone bases. (owner 2026-10-27: director-setup)  [outpost-vanilla-feel]
 
 ## Lenses
 
-- Instant: a player action (link tap, config, build order) must answer in the same or next tick. Batch and scan timers: `APPLY_RELOAD` (`chrono-boost-rules.js`), 5-tick link batches (unloader, pusher), `IDLE_SCAN_INTERVAL` (`chrono-build-tower.js`), `TILE_INTERVAL` (tilers).
-- Layered: each block action shows a beam, effect or bar change. Effects: `lib.newEffect` (`scripts/lib.js:543`) and `Fx.*` uses in `scripts/chrono-*.js`, `hypno-yuri.js`, `outpost.js`.
-- Proportional: effect size and intensity follow the action size (one link vs 2000 links, 1x1 vs merged 2x2 blocks).
-- Readable: the player sees which target a beam or tether hits (Yuri tether, repair beam, build tower beams).
-- Muted: many Chrono blocks run at once with global range; effects must not flood the screen.
-- Screen size: effect sizes in world units; 8 world units = 1 tile.
-- Data: timing and size values are constants at the top of each script.
+- Instant: a player action (link tap, config, build order) must answer in the same or next tick. Batch and scan timers: `APPLY_RELOAD` (`chrono-boost-rules.js`), 5-tick link batches (unloader, pusher), `IDLE_SCAN_INTERVAL` (`chrono-build-tower.js`), `TILE_INTERVAL` (tilers).  [action-answer-delay]
+- Instant: a "spot too small, repick" check that compares group size to beam count loops every tick when the fallback group is smaller by design; key the repick on a stored `want` changing instead (`outpost.js` pickSpot).  [spot-repick-loop]
+- Instant: a rate-limited rescan whose timer resets in the same tick the target changes delays the next scan a full interval after arrival; set the timer to ready when the target changes (`outpost.js` beamTimer vs pickSpot).  [rescan-timer-delay]
+- Layered: each block action shows a beam, effect or bar change. Effects: `lib.newEffect` (`scripts/lib.js`) and `Fx.*` uses in `scripts/chrono-*.js`, `hypno-yuri.js`, `outpost.js`.  [action-feedback-layer]
+- Layered: an `Fx`/`lib.newEffect` spawn inside `drawConfigure` or `draw` runs per render frame and only while selected, so its rate scales with FPS. Feel spawns belong in `updateTile`, gated on the real transfer flag.  [fx-spawn-in-draw]
+- Proportional: effect size and intensity follow the action size (one link vs 2000 links, 1x1 vs merged 2x2 blocks).  [effect-size-scale]
+- Proportional: `Fx.spawn` and `Fx.placeBlock` are Pal.accent build cues shown on every placement; reusing them for a rare payoff (Yuri conversion) makes it read like placing a conveyor.  [payoff-fx-reuse]
+- Readable: the player sees which target a beam or tether hits (Yuri tether, repair beam, build tower beams).  [beam-target-read]
+- Muted: many Chrono blocks run at once with global range; effects must not flood the screen.  [effect-screen-flood]
+- Muted: a pulse effect whose lifetime is longer than the pulse interval never clears. Compare `Fx.*` lifetime (healBlockFull 20, spawn 30, placeBlock 16 ticks, Mindustry v146 Fx.java) with the block reload before judging cadence.  [pulse-lifetime-overlap]
+- Settle: a `moveToSpeed(target, c, smooth, speed)` approach whose `c` equals the hysteresis exit radius only decays toward it, so the `approaching` flag may never clear and the drone creeps. Aim at least 1 tile inside the exit radius, clamped at 0 (`outpost.js` spot hold).  [drone-settle-creep]
+- Screen size: effect sizes in world units; 8 world units = 1 tile.  [effect-world-units]
+- Data: timing and size values are constants at the top of each script.  [feel-constant-home]
 
 ## Evidence
 
-- Code only. No in-game frames or video: read the constants and draw code, and give findings as `scripts/<file>.js CONSTANT = value`.
-- Headless numbers: `tools/harness/run.sh` output (`tools/server/harness.log`) shows build, convert and delivery ticks per test; the main loop runs it, the director reads the latest log.
-- When a judgment needs a real frame or clip, write a `LOOK` line for the owner with what to capture.
+- Code only. No in-game frames or video: read the constants and draw code, and give findings as `scripts/<file>.js CONSTANT = value`.  [evidence-code-only]
+- Headless numbers: `tools/harness/run.sh` output (`tools/server/harness.log`) shows build, convert and delivery ticks per test; the main loop runs it, the director reads the latest log.  [harness-log-read]
+- The harness `TEST booster` trace (`t60:…ts1.00,t120:…ts2.80`) is the measured first-apply time of Chrono booster/buffer/debuffer; read it before judging `APPLY_RELOAD`.  [boost-first-apply]
+- Before citing `tools/server/harness.log` for an uncommitted edit, compare the script mtime (`stat -f %Sm -t %H:%M:%S`) with the log's first `[HARNESS] world loaded` time; a log older than the edit proves nothing about it.  [harness-log-stale]
 
 ## Gates
 
