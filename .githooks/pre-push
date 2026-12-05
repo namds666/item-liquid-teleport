@@ -1,6 +1,7 @@
 #!/bin/bash
 # Refuse pushes that do not raise mod.hjson version above the remote branch.
 root=$(git rev-parse --show-toplevel)
+"$root/tools/check-git-identity.sh" || exit 1
 remote="$1"
 ver() { sed -nE 's/^ *version: *"([^"]+)".*/\1/p'; }
 while read -r local_ref local_sha remote_ref remote_sha; do

@@ -2,6 +2,7 @@
 # Refuse commits that would ship a block or unit locked out of campaign,
 # or a string that is not translated in every Mindustry language.
 root=$(git rev-parse --show-toplevel)
+"$root/tools/check-git-identity.sh" || exit 1
 node "$root/tools/check-campaign.js" "$root" --quiet || {
   echo "pre-commit: campaign availability check failed. Fix scripts/*.js (see above) or run: node tools/check-campaign.js" >&2
   exit 1

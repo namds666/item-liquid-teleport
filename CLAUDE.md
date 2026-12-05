@@ -27,10 +27,14 @@ The pre-commit hook and the Claude Code Stop hook block on failure.
 
 Every push must raise `version` in `mod.hjson` (bump the last digit, e.g. 1.3.2 -> 1.3.3), update its `subtitle`, and mirror subtitle/description into all 34 `bundles/bundle_<locale>.properties`. The pre-push hook refuses a push whose version is not above the remote branch.
 
+## Non-negotiable: commits and pushes as namds666
+
+Every commit is authored as `Duong Son Nam <namds666@gmail.com>`, signed with the SSH key `~/.ssh/id_ed25519_namds666`, and pushed with that key. `tools/git-identity.sh` pins this in the clone's local git config; `tools/check-git-identity.sh` (pre-commit, pre-push, Claude Code `check-meta.sh`) refuses a commit or push from a clone that is not pinned.
+
 ## Setup after clone
 
 ```bash
-git config core.hooksPath .githooks
+bash tools/git-identity.sh   # also sets core.hooksPath .githooks
 ```
 
 ## Testing
