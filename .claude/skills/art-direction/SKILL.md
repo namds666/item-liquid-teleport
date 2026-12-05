@@ -39,6 +39,7 @@ description: >-
 - Budget: sprites are 32 px per tile (1x1 = 32x32, 2x2 = 64x64, 3x3 = 96x96). Vanilla block sprites are RGBA with a dark outline; flag RGB files with no alpha. `file` showing `color RGB` means the empty pixels are opaque, usually #000: count pure-black px before calling a dark centre a design choice.  [sprite-size-alpha]
 - Budget: a block that `extend`s plain `Block` draws only `region`; a `-base`/`-glow`/`-top` PNG is drawn only if the script `loadRegion`s and draws it (units auto-load `-cell`, `-leg`, `-base`). Grep each sprite name in `scripts/` to find orphans and missing layers.  [orphan-sprite-layer]
 - never stack an added shape (droplet, fill blob, gloss) into a converter well to show the chosen liquid; the liquid converter shows its liquids through the tinted string overlays only (owner 2026-12-06: .claude/decisions/issue-10.md)  [liquid-overlay-tint-value]
+- a tinted overlay on a dark well needs at least 3:1 against the base it covers; vanilla oil #313131 gives 1.50:1  [converter-string-dark-well]
 
 ## Evidence
 
@@ -48,7 +49,7 @@ description: >-
 - Before judging a family side by side, `md5 -q` every sibling sprite (block base, `-top`, `-rotator`, `sprites/statuses/*`): byte twins are easy to miss.  [sibling-sprite-twins]
 - Upscale for comparison only with nearest-neighbor, and also judge at 1x; a player sees blocks at about 1x to 2x on desktop.  [sprite-zoom-judge]
 - Reference image folder (`director-review` §References): `tools/vanilla-ref/`.  [vanilla-ref-folder]
-- take the contrast of a tinted overlay against the base pixels it touches (under its mask where base shows through, around it where it covers the whole well), for every liquid or item colour of the set at 1x, not against a guessed ground  [overlay-background-sample]
+- take the contrast of a tinted overlay on the composite: `Draw.color` multiplies the texture by the tint, so a white texture draws the tint itself; measure it against the base pixels it touches (under its mask where base shows through, around it where it covers the whole well), for every liquid or item colour of the set at 1x, not against a guessed ground  [overlay-background-sample]
 
 ## Gates
 
