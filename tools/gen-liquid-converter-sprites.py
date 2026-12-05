@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Builds the Chrono Liquid Converter sprites from the Chrono Item Converter ones:
-same frame and wells, liquid-blue corner accents, a droplet glyph on the bridge,
-and white droplet overlays (tinted in game by the chosen liquids) in place of the item squares."""
+same frame, bridge and wells, liquid-blue corner accents. Each well is a tank: a white
+fill (tinted in game by the chosen liquid) that covers the whole well, and an untinted
+shine layer (a surface line near the top, wall shade bottom right) so every liquid reads as a filled tank."""
 import os
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "sprites", "blocks", "crafting")
@@ -14,42 +15,9 @@ ACCENTS = {
     (0xe2, 0xae, 0x6f): (0x6e, 0xcb, 0xff),
     (0xd5, 0x7c, 0x64): (0x4f, 0x86, 0xe0),
 }
-OUTLINE = (0x4a, 0x4b, 0x53, 255)
-FILL = (0x6e, 0xcb, 0xff, 255)
-SHADE = (0x4f, 0x86, 0xe0, 255)
-SHINE = (0xc6, 0xf3, 0xff, 255)
-# Drawn untinted over the tinted droplet, so dark liquids still read on the dark well.
-EDGE = (0xe4, 0xe8, 0xee, 255)
-
-
-def droplet_mask(w, h):
-    """A droplet that fills a w x h box: round bottom, pointed top. Drawn at 4x and reduced for clean edges."""
-    s = 4
-    big = Image.new("L", (w * s, h * s), 0)
-    d = ImageDraw.Draw(big)
-    r = w * s / 2
-    cy = h * s - r
-    d.ellipse([0, cy - r, w * s - 1, h * s - 1], fill=255)
-    d.polygon([(w * s / 2, 0), (w * s * 0.06, cy), (w * s * 0.94, cy)], fill=255)
-    return big.resize((w, h), Image.LANCZOS).point(lambda v: 255 if v >= 128 else 0)
-
-
-def paint_droplet(img, cx, cy, w, h):
-    mask = droplet_mask(w, h)
-    x0, y0 = cx - w // 2, cy - h // 2
-    px = img.load()
-    inside = {(x, y) for y in range(h) for x in range(w) if mask.getpixel((x, y))}
-    for (x, y) in inside:
-        edge = any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if edge:
-            col = OUTLINE
-        elif x > w * 0.55 and y > h * 0.55:
-            col = SHADE
-        elif x < w * 0.45 and h * 0.45 < y < h * 0.7:
-            col = SHINE
-        else:
-            col = FILL
-        px[x0 + x, y0 + y] = col
+GLOSS = (255, 255, 255, 170)
+SHADE = (0, 0, 0, 70)
+NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
 def recolor_accents(img):
@@ -66,34 +34,31 @@ def recolor_accents(img):
                 px[x, y] = (ACCENTS[(0xf7, 0xe8, 0x7e)] if light > 190 else ACCENTS[(0xe2, 0xae, 0x6f)] if light > 150 else ACCENTS[(0xd5, 0x7c, 0x64)]) + (a,)
 
 
-def droplet_overlay(src_name, out_name, edge_name):
+def tank(src_name, fill_name, shine_name):
     src = Image.open(os.path.join(SRC, src_name)).convert("RGBA")
-    box = src.getchannel("A").getbbox()
-    out = Image.new("RGBA", src.size, (0, 0, 0, 0))
-    h = box[3] - box[1]
-    w = round(h * 0.75)
-    x0 = box[0] + ((box[2] - box[0]) - w) // 2
-    mask = droplet_mask(w, h)
-    white = Image.new("RGBA", (w, h), (255, 255, 255, 255))
-    out.paste(white, (x0, box[1]), mask)
-    out.save(os.path.join(OUT, out_name))
-    edge = Image.new("RGBA", src.size, (0, 0, 0, 0))
-    inside = {(x, y) for y in range(h) for x in range(w) if mask.getpixel((x, y))}
-    for (x, y) in inside:
-        if any((x + dx, y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-            edge.putpixel((x0 + x, box[1] + y), EDGE)
-    edge.save(os.path.join(OUT, edge_name))
-    print(out_name, edge_name, out.size, "box", box)
+    src.save(os.path.join(OUT, fill_name))
+    solid = {(x, y) for y in range(src.height) for x in range(src.width) if src.getpixel((x, y))[3] > 200}
+    x0 = min(x for x, _ in solid); y0 = min(y for _, y in solid)
+    x1 = max(x for x, _ in solid); y1 = max(y for _, y in solid)
+
+    shine = Image.new("RGBA", src.size, (0, 0, 0, 0))
+    surface = y0 + 2
+    for (x, y) in solid:
+        if y == surface and (x - 1, y) in solid and (x + 1, y) in solid:
+            shine.putpixel((x, y), GLOSS)
+        elif any((x + dx, y + dy) not in solid for dx, dy in ((1, 0), (0, 1))) and x - x0 + y - y0 > (x1 - x0):
+            shine.putpixel((x, y), SHADE)
+    shine.save(os.path.join(OUT, shine_name))
+    print(fill_name, shine_name, (x0, y0, x1, y1))
 
 
 def main():
     base = Image.open(os.path.join(SRC, "chrono-item-converter.png")).convert("RGBA")
     recolor_accents(base)
-    paint_droplet(base, 32, 32, 10, 13)
     base.save(os.path.join(OUT, "chrono-liquid-converter.png"))
     print("chrono-liquid-converter.png", base.size)
-    droplet_overlay("chrono-item-converter-item-in.png", "chrono-liquid-converter-liquid-in.png", "chrono-liquid-converter-liquid-in-edge.png")
-    droplet_overlay("chrono-item-converter-item-out.png", "chrono-liquid-converter-liquid-out.png", "chrono-liquid-converter-liquid-out-edge.png")
+    tank("chrono-item-converter-item-in.png", "chrono-liquid-converter-liquid-in.png", "chrono-liquid-converter-liquid-in-shine.png")
+    tank("chrono-item-converter-item-out.png", "chrono-liquid-converter-liquid-out.png", "chrono-liquid-converter-liquid-out-shine.png")
 
 
 if __name__ == "__main__":
