@@ -4,11 +4,7 @@ const rules = require("chrono-converter-rules");
 // Output per tick at 1x; the input drawn per output unit is outputValue / inputValue.
 const OUTPUT_PER_TICK = 0.5;
 const DEFAULT_SPEED = rules.DEFAULT_SPEED;
-// The tank shine breathes; the fill never scales, so it stays inside its well.
-const SHINE_PERIOD = 8;
-const SHINE_DEPTH = 0.35;
-const SHINE_PHASE = 4;
-let stringInRegion, stringOutRegion, liquidInRegion, liquidOutRegion, liquidInShineRegion, liquidOutShineRegion;
+let stringInRegion, stringOutRegion;
 
 // Vanilla liquids only: a liquid not listed here cannot be picked.
 const LIQUID_VALUES = {
@@ -60,10 +56,6 @@ const blockType = extend(Block, "chrono-liquid-converter", {
         this.region = lib.loadRegion("chrono-liquid-converter");
         stringInRegion = lib.loadRegion("chrono-item-converter-string-in");
         stringOutRegion = lib.loadRegion("chrono-item-converter-string-out");
-        liquidInRegion = lib.loadRegion("chrono-liquid-converter-liquid-in");
-        liquidOutRegion = lib.loadRegion("chrono-liquid-converter-liquid-out");
-        liquidInShineRegion = lib.loadRegion("chrono-liquid-converter-liquid-in-shine");
-        liquidOutShineRegion = lib.loadRegion("chrono-liquid-converter-liquid-out-shine");
     },
 
     setStats() {
@@ -199,16 +191,10 @@ blockType.buildType = prov(() => {
             if (inputLiquid != null) {
                 Draw.color(inputLiquid.color);
                 Draw.rect(stringInRegion, this.x, this.y, drawSize, drawSize);
-                Draw.rect(liquidInRegion, this.x, this.y, drawSize, drawSize);
-                Draw.color(Color.white, 1 - Mathf.absin(Time.time, SHINE_PERIOD, SHINE_DEPTH));
-                Draw.rect(liquidInShineRegion, this.x, this.y, drawSize, drawSize);
             }
             if (outputLiquid != null) {
                 Draw.color(outputLiquid.color);
                 Draw.rect(stringOutRegion, this.x, this.y, drawSize, drawSize);
-                Draw.rect(liquidOutRegion, this.x, this.y, drawSize, drawSize);
-                Draw.color(Color.white, 1 - Mathf.absin(Time.time + SHINE_PHASE, SHINE_PERIOD, SHINE_DEPTH));
-                Draw.rect(liquidOutShineRegion, this.x, this.y, drawSize, drawSize);
             }
             Draw.reset();
         },

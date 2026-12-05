@@ -15,4 +15,3 @@
 - 2026-12-05  MINOR  converter-hue-buffer  liquid converter corner blues sit 4° and 19° from the buffer base #80a9ff  →  tools/gen-liquid-converter-sprites.py
 - 2026-12-05  IMPROVE  item-converter-overlay-contrast  item converter overlays use the same tint on the dark well; the same untinted edge would apply  →  scripts/chrono-item-converter.js
 - 2026-12-05  IMPROVE  converter-contrast-check  per-colour contrast table of tinted overlays against the well pixels as a check  →  tools/
-- 2026-12-06  IMPROVE  converter-fill-rim  untinted 1 px light rim on the liquid fill edge, so water and neoplasm (about 1.0:1 against the #6e6e6e frame) separate by value, not only by hue  →  tools/gen-liquid-converter-sprites.py
