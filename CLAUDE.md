@@ -31,6 +31,10 @@ Every push must raise `version` in `mod.hjson` (bump the last digit, e.g. 1.3.2 
 
 Every commit is authored as `Duong Son Nam <namds666@gmail.com>`, signed with the SSH key `~/.ssh/id_ed25519_namds666`, and pushed with that key. `tools/git-identity.sh` pins this in the clone's local git config; `tools/check-git-identity.sh` (pre-commit, pre-push, Claude Code `check-meta.sh`) refuses a commit or push from a clone that is not pinned.
 
+## Non-negotiable: no decision log, no owner words
+
+This repo keeps no decision log and stores none of the owner's words: no `.claude/decisions/`, no quotes, and no `(owner …)` pointers in any file, brief, ledger or commit message. Director prompts carry no `decisions:` line. This overrides the user-level decision-log rule in this repo only.
+
 ## Setup after clone
 
 ```bash

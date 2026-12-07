@@ -19,7 +19,6 @@ description: >-
 ## Pillars
 
 - Shared pillars and evidence rules: `.claude/directors-common.md`.
-- The Outpost family stays vanilla-balanced. Its feel must match vanilla drone bases. (owner 2026-10-27: director-setup)  [outpost-vanilla-feel]
 
 ## Lenses
 
