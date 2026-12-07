@@ -12,3 +12,4 @@
 - 2026-10-28  MINOR  outpost-midload-switch  timed repick only with an empty stack  →  scripts/outpost.js
 - 2026-10-28  MINOR  outpost-beam-upgrade-arrival  beams cleared and beamTimer ready on spot change  →  scripts/outpost.js
 - 2026-10-28  MINOR  outpost-hold-margin  inline hold margin moved to HOLD_MARGIN  →  scripts/outpost.js
+- 2026-12-07  IMPROVE  config-menu-untested  no harness TEST opens a block config menu (addDropdown / addResourceGrid), so a crash there passes the suite  →  tools/harness/mod/scripts/main.js

@@ -515,11 +515,19 @@ const makeCheck = (table, autoFlags, idx) => {
     return chk;
 };
 const CollapserClass = Packages.arc.scene.ui.layout.Collapser;
+// The block config table is packed once when it opens; without a refit, an opened menu spills over the block and its info.
+function fitOuterTable(el) {
+    let top = null;
+    for (let p = el.parent; p instanceof Table; p = p.parent) top = p;
+    if (top == null) return;
+    if (Math.abs(top.getWidth() - top.getPrefWidth()) > 0.5 || Math.abs(top.getHeight() - top.getPrefHeight()) > 0.5) top.pack();
+}
 // A header button that shows the current choice and opens or closes the menu under it; closed by default.
 exports.addDropdown = (table, text, icon, build) => {
     let content = new Table();
     build(content);
     let coll = new CollapserClass(content, true);
+    coll.update(run(() => fitOuterTable(coll)));
     // Built by hand: Rhino finds table.button(cons, TextButtonStyle, run) ambiguous with button(String, TextButtonStyle, run) and throws.
     let b = new Button(Styles.grayt);
     b.clearChildren();
