@@ -520,16 +520,19 @@ exports.addDropdown = (table, text, icon, build) => {
     let content = new Table();
     build(content);
     let coll = new CollapserClass(content, true);
-    table.button(cons(b => {
-        b.left().margin(4, 8, 4, 8);
-        b.image().size(24).padRight(6).update(cons(img => {
-            let region = icon == null ? null : icon();
-            img.visible = region != null;
-            if (region != null) img.setDrawable(region);
-        }));
-        b.label(prov(() => text())).left().growX().wrap();
-        b.image(Icon.downOpen).size(16).update(cons(img => img.setDrawable(coll.isCollapsed() ? Icon.downOpen : Icon.upOpen)));
-    }), Styles.grayt, run(() => coll.toggle(false))).growX().minWidth(240).height(44).row();
+    // Built by hand: Rhino finds table.button(cons, TextButtonStyle, run) ambiguous with button(String, TextButtonStyle, run) and throws.
+    let b = new Button(Styles.grayt);
+    b.clearChildren();
+    b.clicked(run(() => coll.toggle(false)));
+    b.left().margin(4, 8, 4, 8);
+    b.image().size(24).padRight(6).update(cons(img => {
+        let region = icon == null ? null : icon();
+        img.visible = region != null;
+        if (region != null) img.setDrawable(region);
+    }));
+    b.label(prov(() => text())).left().growX().wrap();
+    b.image(Icon.downOpen).size(16).update(cons(img => img.setDrawable(coll.isCollapsed() ? Icon.downOpen : Icon.upOpen)));
+    table.add(b).growX().minWidth(240).height(44).row();
     table.add(coll).growX().row();
 };
 exports.addResourceGrid = (table, items, holder, onSelect, title) => {
