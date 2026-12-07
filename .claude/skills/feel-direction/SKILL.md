@@ -43,6 +43,7 @@ description: >-
 - Headless numbers: `tools/harness/run.sh` output (`tools/server/harness.log`) shows build, convert and delivery ticks per test; the main loop runs it, the director reads the latest log.  [harness-log-read]
 - The harness `TEST booster` trace (`t60:…ts1.00,t120:…ts2.80`) is the measured first-apply time of Chrono booster/buffer/debuffer; read it before judging `APPLY_RELOAD`.  [boost-first-apply]
 - Before citing `tools/server/harness.log` for an uncommitted edit, compare the script mtime (`stat -f %Sm -t %H:%M:%S`) with the log's first `[HARNESS] world loaded` time; a log older than the edit proves nothing about it.  [harness-log-stale]
+- The harness has no test that opens `addDropdown` or `addResourceGrid`, so its PASS says nothing about a menu change; judge a menu change with a LOOK or a PROOF GAP capture  [config-menu-harness-blind]
 
 ## Gates
 
